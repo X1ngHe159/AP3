@@ -13,6 +13,14 @@
  */
 import { buildMaterials, OBJECTS } from './config.js';
 
+/**
+ * 天空盒贴图里太阳的基准方位角（度）。
+ * 必须与 tools/make_textures.py 里的 SUN_AZIMUTH_DEG 一致：
+ * 贴图是静态的、太阳画在这个方位，渲染时用 uSkyYaw = (当前方位 - 本值) 旋转采样，
+ * 这样用户拖动"太阳方位角"时天空盒（含太阳、云、山）会跟着一起转。
+ */
+export const SKY_BASE_AZIMUTH = 70;
+
 /** 默认状态（深拷贝模板，resetState 从这里恢复） */
 function createDefaults() {
   return {
@@ -92,7 +100,8 @@ function createDefaults() {
       enabled: true,
       mode: 'dir',        // 'dir' 方向光阴影 | 'point' 点光立方体阴影（E2）
       resolution: 2048,   // 1024 | 2048 | 4096
-      orthoSize: 7.0,     // 方向光正交视锥半宽
+      orthoSize: 10.5,    // 方向光正交视锥半宽：覆盖 14×14 庭院 + 3.2 m 围墙 +
+                          // 任意方位角下的斜投影（外接球半径约 10.1），否则墙的影子会被裁掉
       bias: 0.0035,
       pcf: true,
       softness: 1.8,
@@ -286,19 +295,18 @@ export const PRESETS = {
     state.shadow.enabled = true;
     state.shadow.mode = 'dir';
     state.shadow.resolution = 2048;
-    state.shadow.orthoSize = 7.0;
+    state.shadow.orthoSize = 10.5;
     state.shadow.bias = 0.0035;
     state.shadow.pcf = true;
     state.camera.elevation = 0.30;
     state.camera.distance = 9.0;
   },
   'shadow-debug'(state) {
-    // 故意把 bias 设为 0、正交视锥缩小，并打开深度图小窗：
+    // 故意把 bias 设为 0、并打开深度图小窗：
     // 用来说明"为什么需要 bias / PCF"，README 里与 06-shadow 做对比
     PRESETS.shadow(state);
     state.shadow.showMap = true;
     state.shadow.bias = 0.0;
-    state.shadow.orthoSize = 4.2;
     state.camera.distance = 6.2;
   },
   'picking'(state) {

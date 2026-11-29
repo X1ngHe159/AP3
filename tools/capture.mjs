@@ -238,7 +238,10 @@ const SHOTS = [
   { name: '17-shadow-map-window', preset: 'shadow', ui: true, desc: '阴影深度图小窗（面板可调 bias / 正交范围）', post: `window.AP3.state.shadow.showMap = true; window.AP3.syncUI();` },
   { name: '18-panel-material', preset: 'picking', ui: true, desc: '参数面板：选中物体的材质参数联动', post: `window.AP3.selectById('mirrorSphere');` },
   { name: '19-shadow-factor', preset: 'shadow', ui: false, desc: '阴影因子可视化（白=受光 / 黑=阴影），说明两遍渲染第二遍的深度比较结果', post: `window.AP3.state.display.debugMode = 1; window.AP3.state.shadow.enabled = true;` },
-  { name: '20-point-shadow-factor', preset: 'extension-e2', ui: false, desc: '点光源立方体阴影因子可视化（E2）', post: `window.AP3.state.shadow.enabled = true; window.AP3.state.shadow.mode = 'point'; window.AP3.state.display.debugMode = 5;` }
+  { name: '20-point-shadow-factor', preset: 'extension-e2', ui: false, desc: '点光源立方体阴影因子可视化（E2）', post: `window.AP3.state.shadow.enabled = true; window.AP3.state.shadow.mode = 'point'; window.AP3.state.display.debugMode = 5;` },
+  /* 证明"转动太阳方位角 → 天空盒（含太阳）、光照、阴影三者同步"：把方位角从 70° 改成 160° */
+  { name: '21-sun-azimuth-link', preset: 'overview', ui: false, desc: '太阳方位角 160°：天空盒同步旋转、左墙影子投向地板、后墙左侧被墙影遮住',
+    post: `window.AP3.state.lights.dir.azimuth = 160; window.AP3.state.display.paused = true;` }
 ];
 
 /* ------------------------------------------------------------------ */

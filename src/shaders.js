@@ -108,6 +108,9 @@ uniform bool uHasReflect;
 uniform samplerCube uEnvMap;
 uniform float uReflectStrength;
 
+/* ---- 天空盒（含太阳）的方位旋转，随"太阳方位角"联动 ---- */
+uniform float uSkyYaw;   // 弧度：把天空盒里的太阳从贴图基准方位转到当前方向光方位
+
 /* ---- 方向光阴影贴图（Ch8.8 第二遍） ---- */
 uniform bool uShadowEnabled;
 uniform sampler2D uShadowMap;
@@ -306,7 +309,12 @@ void main() {
   if (uHasReflect && uReflectStrength > 0.0001) {
     vec3 I = normalize(vWorldPos - uCameraPos);
     vec3 R = reflect(I, N);
-    vec3 env = texture(uEnvMap, R).rgb;
+    // 天空盒贴图里的太阳画在固定方位（SUN_AZIMUTH_DEG=70°）。为了在用户旋转
+    // "太阳方位角" 时天空/反射里的太阳也跟着转，采样前把方向绕 Y 轴反旋转 uSkyYaw。
+    float cy = cos(uSkyYaw);
+    float sy = sin(uSkyYaw);
+    vec3 sampleDir = vec3(cy * R.x + sy * R.z, R.y, -sy * R.x + cy * R.z);
+    vec3 env = texture(uEnvMap, sampleDir).rgb;
     float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
     float mixAmount = clamp(uReflectStrength * (0.60 + 0.40 * fresnel), 0.0, 1.0);
     color = mix(color, env, mixAmount);
@@ -337,7 +345,7 @@ export const MAIN_UNIFORMS = [
   'uAmbientScale', 'uDiffuseScale', 'uSpecularScale',
   'uHasTexture', 'uTexture', 'uUvScale', 'uTexModulate',
   'uHasNormalMap', 'uNormalMap', 'uNormalStrength',
-  'uHasReflect', 'uEnvMap', 'uReflectStrength',
+  'uHasReflect', 'uEnvMap', 'uReflectStrength', 'uSkyYaw',
   'uShadowEnabled', 'uShadowMap', 'uShadowBias', 'uShadowPcf', 'uShadowSoftness', 'uShadowTexel',
   'uPointShadowEnabled', 'uPointShadowMap', 'uPointShadowPos', 'uPointShadowFar', 'uPointShadowBias',
   'uSelected', 'uSelectedColor', 'uShadingModel', 'uDebugMode'
@@ -397,13 +405,18 @@ uniform mat4 uInvViewProj;   // inverse(uProj * uView)
 uniform vec3 uCameraPos;
 uniform samplerCube uSky;
 uniform float uExposure;
+uniform float uSkyYaw;       // 天空盒方位旋转角（弧度），见 MAIN_FS 里的说明
 
 void main() {
   // 取近、远裁剪面上的两点，相减得到该像素的视线方向（透视/正交投影都成立）
   vec4 farPoint = uInvViewProj * vec4(vNdc, 1.0, 1.0);
   vec4 nearPoint = uInvViewProj * vec4(vNdc, -1.0, 1.0);
   vec3 dir = normalize(farPoint.xyz / farPoint.w - nearPoint.xyz / nearPoint.w);
-  vec3 col = texture(uSky, dir).rgb * uExposure;
+  // 天空盒随"太阳方位角"整体旋转，保证天空里的太阳和方向光永远同向
+  float cy = cos(uSkyYaw);
+  float sy = sin(uSkyYaw);
+  vec3 skyDir = vec3(cy * dir.x + sy * dir.z, dir.y, -sy * dir.x + cy * dir.z);
+  vec3 col = texture(uSky, skyDir).rgb * uExposure;
   fragColor = vec4(col, 1.0);
 }
 `;

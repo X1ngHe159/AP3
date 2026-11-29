@@ -17,13 +17,13 @@ import {
   createProgram, uniformLocations, createFullscreenTriangle, resizeCanvas
 } from './gl-utils.js';
 import * as SH from './shaders.js';
-import { state } from './state.js';
+import { state, SKY_BASE_AZIMUTH } from './state.js';
 import { cameraMatrices } from './camera.js';
 import { createScene, lightsForState, shadowCameraForState, POINT_SHADOW_FAR } from './scene.js';
 import { createShadows } from './shadow.js';
 import { createPicker } from './picking.js';
 import { loadTextures, textureToggleEnabled } from './textures.js';
-import { identity, composeTRS } from './mat.js';
+import { identity, composeTRS, DEG } from './mat.js';
 
 /** 选中物体的高亮颜色（青） */
 const SELECT_COLOR = new Float32Array([0.30, 0.86, 1.0]);
@@ -42,7 +42,8 @@ export async function createRenderer(gl, canvas, { onProgress = () => {} } = {})
   const mainLocs = uniformLocations(gl, mainProgram, SH.MAIN_UNIFORMS);
 
   const skyProgram = createProgram(gl, SH.FULLSCREEN_VS, SH.SKYBOX_FS, 'skybox');
-  const skyLocs = uniformLocations(gl, skyProgram, ['uInvViewProj', 'uCameraPos', 'uSky', 'uExposure']);
+  const skyLocs = uniformLocations(gl, skyProgram,
+    ['uInvViewProj', 'uCameraPos', 'uSky', 'uExposure', 'uSkyYaw']);
 
   const quadProgram = createProgram(gl, SH.FULLSCREEN_VS, SH.FULLSCREEN_TEX_FS, 'fullscreen-tex');
   const quadLocs = uniformLocations(gl, quadProgram, ['uTex', 'uMode']);
@@ -80,6 +81,17 @@ export async function createRenderer(gl, canvas, { onProgress = () => {} } = {})
   /* ================================================================ */
   /*  天空盒                                                           */
   /* ================================================================ */
+
+  /**
+   * 天空盒 / 环境反射的方位偏移（弧度）。
+   * 天空盒贴图是静态的，太阳画在 SKY_BASE_AZIMUTH（70°）；用户拖动"太阳方位角"
+   * 滑块后偏多少度，采样方向就反着转多少度，于是天空里的太阳、云、反射球里的太阳
+   * 都会跟着方向光一起转 —— 三者永远同向。
+   */
+  function skyYaw() {
+    return (state.lights.dir.azimuth - SKY_BASE_AZIMUTH) * DEG;
+  }
+
   function drawSkybox(cam) {
     if (!state.textures.skybox || !assets.cubemap) return;
     gl.useProgram(skyProgram);
@@ -92,6 +104,7 @@ export async function createRenderer(gl, canvas, { onProgress = () => {} } = {})
     gl.uniformMatrix4fv(skyLocs.uInvViewProj, false, cam.invViewProj);
     gl.uniform3fv(skyLocs.uCameraPos, cam.eye);
     gl.uniform1f(skyLocs.uExposure, 1.0);
+    gl.uniform1f(skyLocs.uSkyYaw, skyYaw());
     gl.bindVertexArray(fullscreen.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
@@ -111,6 +124,7 @@ export async function createRenderer(gl, canvas, { onProgress = () => {} } = {})
     gl.uniformMatrix4fv(L.uProj, false, cam.proj);
     gl.uniformMatrix4fv(L.uLightVP, false, lightCam ? lightCam.viewProj : IDENTITY);
     gl.uniform3fv(L.uCameraPos, cam.eye);
+    gl.uniform1f(L.uSkyYaw, skyYaw());   // 天空盒/反射与方向光同向
 
     /* ---- 光源 ---- */
     gl.uniform3fv(L.uAmbientLight, new Float32Array(lights.ambient));
@@ -294,10 +308,11 @@ export async function createRenderer(gl, canvas, { onProgress = () => {} } = {})
     // 两个点光源：用它们自己的颜色画一个小球
     if (state.lights.point1.enabled) drawBall(lights.point0, state.lights.point1.color);
     if (state.lights.point2.enabled) drawBall(lights.point1, state.lights.point2.color);
-    // 方向光（太阳）：在方向向量上放一个更大的亮球
+    // 方向光（太阳）：沿光照方向放一个亮球，位置严格 = 方向 × 距离，
+    // 不再对 y 做下限裁剪（裁剪会让低仰角时的球偏离真实光线方向，反而误导）
     if (state.lights.dir.enabled) {
       const d = lights.dirDirection;
-      const sunPos = [d[0] * 9.0, Math.max(3.2, d[1] * 9.0), d[2] * 9.0];
+      const sunPos = [d[0] * 9.0, d[1] * 9.0, d[2] * 9.0];
       drawBall(sunPos, [1.0, 0.95, 0.75]);
     }
     gl.bindVertexArray(null);
