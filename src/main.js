@@ -303,7 +303,8 @@ function frame(now) {
   const dt = Math.min(0.05, lastTime ? (now - lastTime) / 1000 : 0.016);
   lastTime = now;
 
-  // 动画推进：太阳缓慢移动 + 吊灯点光绕场 + 相机自动环绕（空格可暂停）
+  // 动画推进：相机自动环绕（空格可暂停）。太阳方向固定不动——天空盒里的太阳
+  // 画在固定方位，方向光跟着转的话光照与影子就会和天空对不上（见 scene.js）。
   animateLights(state, dt);
   autoRotate(state.camera, dt, state.display.paused);
 

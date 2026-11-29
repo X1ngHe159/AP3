@@ -165,15 +165,20 @@ export function shadowCameraForState(s) {
 }
 
 /**
- * 每帧根据动画时间推进光源（太阳缓慢移动 / 点光绕场旋转），
- * 全部由 state.display.paused 控制（空格暂停）。
- * 注意：只改 state 里的数值，不碰用户手动调节的强度/颜色。
+ * 每帧根据动画时间推进光源。
+ *
+ * 这里**故意不再让太阳自动旋转**：天空盒是静态立方体贴图，太阳画在
+ * assets/cubemap 里的固定方位（见 tools/make_textures.py 的 SUN_AZIMUTH_DEG /
+ * SUN_ELEVATION_DEG，与 state.js 的方向光默认值 70°/46° 一致）。若方向光跟着
+ * 转，几分钟后光照方向就会和天空里的太阳对不上——正是玩家能一眼看出的
+ * "光源与影子位置矛盾"。保持静止后，天空、方向光、影子三者永远同向。
+ *
+ * 函数保留为动画挂载点（点光/强度之类的动态效果以后可以加在这里），
+ * 由 state.display.paused（空格）控制。
  */
 export function animateLights(s, dt) {
   if (s.display.paused) return;
-  // 太阳：极缓慢地绕场景转（0.6°/s），让阴影方向可见地变化
-  s.lights.dir.azimuth += dt * 0.6;
-  if (s.lights.dir.azimuth > 180) s.lights.dir.azimuth -= 360;
+  void dt;
 }
 
 /** 点光（阴影用）的远平面与近平面 */

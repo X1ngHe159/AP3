@@ -73,7 +73,20 @@ _TEX_RECORDS: list[dict] = []
 _TAB_CACHE: dict[tuple, np.ndarray] = {}
 _N3_CACHE: dict[str, "Noise3"] = {}
 
-HORIZON_SUN = np.array([-0.42, 0.115, 0.90], dtype=F32)  # 黄昏低垂的太阳方向（+Z 偏 -X）
+# 太阳方向必须与 src/state.js 中方向光（lights.dir）一致，否则天空里的太阳
+# 会和物体影子/墙面明暗对不上（光照来自一侧、太阳却画在另一侧）。
+# 方向光的公式（src/scene.js lightsForState）：
+#   dir = [cos(el)*cos(az), sin(el), cos(el)*sin(az)]
+# 默认 az=70°、el=46° → (0.2376, 0.7193, 0.6528)。
+# 注意：这是天空里太阳的"方向"，仰角 46° 在默认机位（看向场景、俯角约 19°）
+# 的画面上沿之外，抬头 / 绕场景时可以看到它正好在光影来向那一侧。
+SUN_AZIMUTH_DEG = 70.0
+SUN_ELEVATION_DEG = 46.0
+_a = math.radians(SUN_AZIMUTH_DEG)
+_e = math.radians(SUN_ELEVATION_DEG)
+HORIZON_SUN = np.array([math.cos(_e) * math.cos(_a),
+                        math.sin(_e),
+                        math.cos(_e) * math.sin(_a)], dtype=F32)
 HORIZON_SUN /= np.linalg.norm(HORIZON_SUN)
 
 
