@@ -233,7 +233,7 @@ const SHOTS = [
   { name: '12-transparency', preset: 'extension-e2', ui: true, desc: 'E2 透明玻璃球混合 + 点光立方体阴影' },
   { name: '13-shading-split', preset: 'extension-e3', ui: false, desc: 'E3 三联对比：Phong / Blinn–Phong / Toon' },
   { name: '14-wireframe', preset: 'wireframe', ui: false, desc: '线框模式（几何体拓扑）' },
-  { name: '15-light-helpers', preset: 'light-helpers', ui: false, desc: '光源辅助显示（方向光 + 2 点光）' },
+  { name: '15-light-helpers', preset: 'light-helpers', ui: false, desc: '光源辅助显示（两个点光源小球；方向光由天空盒里的太阳表示）' },
   { name: '16-orthographic', preset: 'overview', ui: false, desc: '正交投影（对比透视）', post: `window.AP3.state.camera.projection = 'orthographic'; window.AP3.syncUI();` },
   { name: '17-shadow-map-window', preset: 'shadow', ui: true, desc: '阴影深度图小窗（面板可调 bias / 正交范围）', post: `window.AP3.state.shadow.showMap = true; window.AP3.syncUI();` },
   { name: '18-panel-material', preset: 'picking', ui: true, desc: '参数面板：选中物体的材质参数联动', post: `window.AP3.selectById('mirrorSphere');` },
@@ -241,7 +241,10 @@ const SHOTS = [
   { name: '20-point-shadow-factor', preset: 'extension-e2', ui: false, desc: '点光源立方体阴影因子可视化（E2）', post: `window.AP3.state.shadow.enabled = true; window.AP3.state.shadow.mode = 'point'; window.AP3.state.display.debugMode = 5;` },
   /* 证明"转动太阳方位角 → 天空盒（含太阳）、光照、阴影三者同步"：把方位角从 70° 改成 160° */
   { name: '21-sun-azimuth-link', preset: 'overview', ui: false, desc: '太阳方位角 160°：天空盒同步旋转、左墙影子投向地板、后墙左侧被墙影遮住',
-    post: `window.AP3.state.lights.dir.azimuth = 160; window.AP3.state.display.paused = true;` }
+    post: `window.AP3.state.lights.dir.azimuth = 160; window.AP3.state.display.paused = true;` },
+  /* 抬头看太阳：相机看向太阳方位（250° 机位朝 70° 方向）、仰视，证明太阳在围墙之外的天空里 */
+  { name: '22-sun-in-sky', preset: 'overview', ui: false, desc: '抬头看天空：太阳在围墙之外的天空中（方位 70°、仰角 46°），与方向光严格同向',
+    post: `const c = window.AP3.state.camera; c.target = [0, 4.2, 0]; c.azimuth = 250 * Math.PI / 180; c.elevation = -0.42; c.distance = 5.0; c.autoRotate = false; window.AP3.state.display.paused = true;` }
 ];
 
 /* ------------------------------------------------------------------ */

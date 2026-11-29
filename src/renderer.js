@@ -297,8 +297,8 @@ export async function createRenderer(gl, canvas, { onProgress = () => {} } = {})
     const mesh = scene.helperMesh;
     gl.bindVertexArray(mesh.vao);
 
-    const drawBall = (pos, color) => {
-      const model = composeTRS([pos[0], pos[1], pos[2]], [0, 0, 0], [1, 1, 1]);
+    const drawBall = (pos, color, scale = 1) => {
+      const model = composeTRS([pos[0], pos[1], pos[2]], [0, 0, 0], [scale, scale, scale]);
       gl.uniformMatrix4fv(flatLocs.uModel, false, model);
       gl.uniform3f(flatLocs.uColor, color[0], color[1], color[2]);
       gl.drawElements(gl.TRIANGLES, mesh.indexCount, mesh.indexType, 0);
@@ -308,13 +308,11 @@ export async function createRenderer(gl, canvas, { onProgress = () => {} } = {})
     // 两个点光源：用它们自己的颜色画一个小球
     if (state.lights.point1.enabled) drawBall(lights.point0, state.lights.point1.color);
     if (state.lights.point2.enabled) drawBall(lights.point1, state.lights.point2.color);
-    // 方向光（太阳）：沿光照方向放一个亮球，位置严格 = 方向 × 距离，
-    // 不再对 y 做下限裁剪（裁剪会让低仰角时的球偏离真实光线方向，反而误导）
-    if (state.lights.dir.enabled) {
-      const d = lights.dirDirection;
-      const sunPos = [d[0] * 9.0, d[1] * 9.0, d[2] * 9.0];
-      drawBall(sunPos, [1.0, 0.95, 0.75]);
-    }
+    // 方向光（太阳）**不再画小球**：太阳是无限远的光源，如果用一个球体摆在庭院里，
+    // 无论放在哪个距离都会看起来像"挂在院子上空的一颗灯泡"（离得近则落在墙内，
+    // 离得远则与天空盒里的太阳产生视差、出现两个太阳）。
+    // 太阳的位置由天空盒里的太阳直接表示——它和方向光严格同向（见 uSkyYaw / SKY_BASE_AZIMUTH），
+    // 把相机往上抬就能看到围墙之外的天空和太阳。
     gl.bindVertexArray(null);
   }
 
