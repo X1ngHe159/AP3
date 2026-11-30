@@ -15,7 +15,28 @@
 
 ---
 
+## 作业要求对照表
+
+| 要求 | 实现位置 | 证据（截图 / 文件） |
+|---|---|---|
+| 必做①：房间/庭院场景，≥5 物体、≥2 种光源（方向光 + 点光）、地面接收阴影 | 庭院 14×14 地板 + 两面围墙，**14 个物体**；环境光 + 方向光 + 2 个点光源；`floor.receiveShadow = true` | `01-overview.png`、`15-light-helpers.png` |
+| 必做②：手写 Phong（环境/漫反射/镜面），uniform 暴露 + 面板实时调参 + 三分量独立开关 | `src/shaders.js` 片元着色器；`uAmbientStrength / uDiffuseColor / uSpecularStrength / uShininess / uAmbientOn / uDiffuseOn / uSpecularOn`；面板「Phong 三分量」组 | `02/03/04/05-combo-*.png`（只开环境 / 只开漫反射 / 只开镜面 / 全开） |
+| 必做③：位图纹理（`texImage2D` + 纹理坐标 attribute + 片元采样）+ UV 展开示意 + 数据流解释 | `src/textures.js`、`Geometry.*` 生成 UV、`MAIN_FS` 采样；`docs/diagrams/uv-dataflow.png` | `08-uv-dataflow.png`、`docs/diagrams/uv-dataflow.png` |
+| 必做④：高反射物体 + 立方体环境贴图（reflection mapping） | 反射球 `reflect = 1.0`，`texture(uEnvMap, reflect(I,N))` + 菲涅耳；6 面 1024² 天空盒 | `09-reflection.png`、`22-sun-in-sky.png` |
+| 必做⑤：阴影贴图两遍渲染（FBO 深度纹理 + 深度比较），面板可调阴影相机参数 | `src/shadow.js` + `src/shaders.js` 的深度 Pass；面板可调分辨率 / 正交视锥 / bias / PCF / 半径 | `06-shadow.png`、`07-shadow-acne.png`、`17-shadow-map-window.png`、`19-shadow-factor.png` |
+| 必做⑥：颜色编码拾取 + 高亮 + 面板切换该物体材质 | `src/picking.js`（ID → RGB 编码，`readPixels` 反解）；高亮 = 边缘光 + 外扩描边；`selectById` 切换面板 | `10-picking.png`、`18-panel-material.png`、`docs/diagrams/picking-flow.png` |
+| 选做 E1：法线/凹凸贴图对比 | 切线空间法线贴图 + 左右分屏对比（`compare.normal`） | `11-normal-split.png` |
+| 选做 E2：点光源阴影 **或** 透明物体混合 | **两者都做了**：点光立方体深度阴影（6 面 1024²）、玻璃球 `opacity = 0.30` 走透明 Pass | `12-transparency.png`、`20-point-shadow-factor.png` |
+| 选做 E3：Blinn–Phong 或 Toon，与原 Phong 并排对比 | 片元着色器三模型分支 + 三联分屏（`compare.shading`） | `13-shading-split.png` |
+| 交付：可运行 URL | GitHub Pages | <https://x1nghe159.github.io/AP3/> |
+| 交付：源码 zip | `AP3-src.zip`（项目根，排除 zip 自身） | 74 个文件 |
+| 交付：README（4 张三分量对比 + UV 数据流图 + 阴影两遍原理 + 拾取说明） | 本文件 §4.1–§4.5 | 见上表 |
+
+---
+
 ## 目录
+
+**快速定位**：[作业要求对照表](#作业要求对照表)
 
 1. [如何运行](#1-如何运行)
 2. [项目结构](#2-项目结构)
